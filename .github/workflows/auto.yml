@@ -1,0 +1,26 @@
+name: Auto Update & Archive
+on:
+  schedule:
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with: python-version: "3.10"
+      - name: Install deps
+        run: pip install -r requirements.txt huggingface_hub
+      - name: Run updater
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/auto_update.py
+      - name: Publish datasets to HF
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_USERNAME: ${{ secrets.HF_USERNAME }}
+        run: python -c "from scripts.push_to_hf import publish_folder; publish_folder('datasets/raw', f'${{ secrets.HF_USERNAME }}/indian-text2video-datasets', repo_type='dataset')"
+  # heavy training should be run on GPU self-hosted runner or cloud
